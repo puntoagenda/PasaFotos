@@ -1,0 +1,131 @@
+name: Compilar app iOS (sin cuenta de Apple)
+
+# Genera un .ipa SIN FIRMAR de PasaFotos en un runner macOS de GitHub Actions,
+# que ya trae Xcode y el SDK de iOS instalados. No usa ninguna cuenta de Apple.
+#
+# - Job "xtool":    compila con xtool (el mismo que usa el proyecto), sin --sign.
+# - Job "xcodegen": plan B con XcodeGen + xcodebuild, sin xtool.
+#
+# El .ipa queda como artefacto de la ejecución. Para instalarlo en un iPhone
+# normal hace falta firmarlo antes con una cuenta de Apple (por ejemplo con
+# Sideloadly/AltStore y un Apple ID gratuito); en iOS no se pueden instalar
+# apps sin firma de Apple.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/PasaFotos/**"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sin-cuenta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  xtool:
+    name: xtool (sin firmar)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      XTOOL_VERSION: "1.26.0"
+      XTOOL: ${{ github.workspace }}/.xtool-bin/xtool.app/Contents/MacOS/xtool
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar el Xcode del runner
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun -sdk iphoneos -show-sdk-path
+
+      - name: Descargar xtool
+        run: |
+          curl -fL --retry 3 -o "$RUNNER_TEMP/xtool.app.zip" \
+            "https://github.com/xtool-org/xtool/releases/download/${XTOOL_VERSION}/xtool.app.zip"
+          unzip -q -o "$RUNNER_TEMP/xtool.app.zip" -d "$GITHUB_WORKSPACE/.xtool-bin"
+          chmod +x "$XTOOL"
+          "$XTOOL" --version
+
+      - name: Preparar el SDK de Darwin desde el Xcode instalado
+        run: |
+          "$XTOOL" sdk status || true
+          "$XTOOL" sdk install /Applications/Xcode.app --slim || "$XTOOL" sdk status
+
+      - name: Compilar .ipa sin firmar
+        working-directory: ios/PasaFotos
+        run: |
+          set -o pipefail
+          "$XTOOL" dev build --configuration release --ipa 2>&1 | tee "$RUNNER_TEMP/xtool-build.log"
+          IPA=$(find xtool -maxdepth 3 -name '*.ipa' | head -1)
+          if [ -z "$IPA" ]; then
+            echo "::error::xtool no generó ningún .ipa"
+            find . -maxdepth 3 -name '*.app' -o -maxdepth 3 -name '*.ipa' || true
+            exit 1
+          fi
+          cp "$IPA" "$RUNNER_TEMP/PasaFotos-sin-firmar-xtool.ipa"
+          cp "$RUNNER_TEMP/xtool-build.log" "$RUNNER_TEMP/PasaFotos-build-xtool.log"
+          ls -lh "$RUNNER_TEMP/PasaFotos-sin-firmar-xtool.ipa"
+
+      - name: Subir el .ipa y el registro de compilación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PasaFotos-sin-firmar-xtool
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/PasaFotos-sin-firmar-xtool.ipa
+            ${{ runner.temp }}/PasaFotos-build-xtool.log
+
+  xcodegen:
+    name: XcodeGen + xcodebuild (sin firmar)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto y compilar sin firma
+        working-directory: ios/PasaFotos
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodegen generate
+          xcodebuild \
+            -project PasaFotos.xcodeproj \
+            -target PasaFotos \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            SYMROOT="$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Empaquetar como .ipa
+        run: |
+          APP=$(find "$RUNNER_TEMP/build/Release-iphoneos" -maxdepth 1 -name 'PasaFotos.app' | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error::No se encontró PasaFotos.app"
+            find "$RUNNER_TEMP/build" -maxdepth 3 || true
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/PasaFotos-sin-firmar-xcode.ipa" Payload)
+          ls -lh "$RUNNER_TEMP/PasaFotos-sin-firmar-xcode.ipa"
+
+      - name: Subir el .ipa y el registro de compilación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PasaFotos-sin-firmar-xcode
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/PasaFotos-sin-firmar-xcode.ipa
+            ${{ runner.temp }}/xcodebuild.log

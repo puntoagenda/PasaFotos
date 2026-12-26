@@ -1,0 +1,47 @@
+# Proyecto alternativo para compilar PasaFotos en GitHub Actions (job «xcode»)
+# con XcodeGen + xcodebuild, sin xtool y sin cuenta de Apple.
+# Se genera PasaFotos.xcodeproj al vuelo; no se guarda en el repositorio.
+name: PasaFotos
+
+options:
+  bundleIdPrefix: com.pasafotos
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+
+targets:
+  PasaFotos:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/PasaFotos
+    # Info.plist completo generado por XcodeGen (el de Support/Info.plist es el
+    # que usa xtool; se deja intacto).
+    info:
+      path: Support/Info-Xcode.plist
+      properties:
+        CFBundleDisplayName: PasaFotos
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        NSPhotoLibraryUsageDescription: PasaFotos necesita leer tus fotos y videos para analizarlos y transferirlos a tu PC.
+        NSLocalNetworkUsageDescription: PasaFotos usa la red local para que tu PC pueda conectarse y descargar tus fotos y videos.
+        NSBonjourServices:
+          - _pasafotos._tcp
+        UIRequiresPersistentWiFi: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pasafotos.app
+        PRODUCT_NAME: PasaFotos
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""

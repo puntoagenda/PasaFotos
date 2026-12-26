@@ -1,0 +1,15 @@
+# Herramientas descargadas
+/tools/xtool
+
+# Compilación Windows
+pc/**/bin/
+pc/**/obj/
+pc/dist/
+
+# Compilación iOS
+ios/PasaFotos/.build/
+ios/PasaFotos/xtool/
+ios/PasaFotos/build/
+ios/PasaFotos/PasaFotos.xcodeproj/
+ios/PasaFotos/Support/Info-Xcode.plist
+.DS_Store

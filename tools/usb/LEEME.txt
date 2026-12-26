@@ -1,0 +1,26 @@
+Conexión por cable USB de PasaFotos
+===================================
+
+La app de Windows usa libimobiledevice para hablar con el iPhone por USB:
+
+  - idevice_id.exe  → lista los iPhone conectados
+  - iproxy.exe      → redirige un puerto local del PC al puerto de PasaFotos en el iPhone
+
+Qué tienes que hacer (una sola vez):
+
+  1. Instala el controlador de Apple para Windows: "Dispositivos de Apple"
+     (Microsoft Store) o iTunes.
+  2. Descarga los binarios de libimobiledevice para Windows,
+     por ejemplo desde: https://github.com/libimobiledevice/libimobiledevice/releases
+     (y libusbmuxd / imobiledevice-net si te los piden).
+  3. Copia idevice_id.exe, iproxy.exe y las DLL que los acompañen
+     (libusbmuxd, libplist, libimobiledevice, etc.) en ESTA carpeta
+     (tools\usb junto a PasaFotosPC.exe).
+  4. Conecta el iPhone, desbloquéalo y pulsa "Confiar" cuando lo pida.
+  5. Abre PasaFotos en el iPhone y pulsa "Conectar por USB" en el PC.
+
+Si no quieres complicarte, usa la conexión Wi-Fi: funciona sin instalar nada.
+
+Nota: PasaFotosPC.exe busca tools\usb junto al ejecutable, así que al
+publicar la app recuerda copiar esta carpeta al lado del .exe
+(el comando de publicación del README ya lo hace).
