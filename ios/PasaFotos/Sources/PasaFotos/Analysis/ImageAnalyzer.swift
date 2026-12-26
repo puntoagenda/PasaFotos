@@ -119,9 +119,9 @@ enum ImageAnalyzer {
         let status = CGImageSourceGetStatusAtIndex(source, 0)
         if status != .statusComplete {
             issues.append(AnalysisIssue(
-                severity: status == .statusInvalid ? .error : .warning,
+                severity: status == .statusInvalidData ? .error : .warning,
                 code: "image_incomplete",
-                message: status == .statusInvalid
+                message: status == .statusInvalidData
                     ? "ImageIO marca la imagen como inválida."
                     : "La imagen no está completa (posible archivo truncado o descarga inacabada)."
             ))
@@ -150,7 +150,7 @@ enum ImageAnalyzer {
             }
             for index in 0..<count {
                 let indexStatus = CGImageSourceGetStatusAtIndex(source, index)
-                if indexStatus == .statusInvalid || indexStatus == .statusUnexpectedEOF {
+                if indexStatus == .statusInvalidData || indexStatus == .statusUnexpectedEOF {
                     issues.append(AnalysisIssue(
                         severity: .warning,
                         code: "image_frame_incomplete",
