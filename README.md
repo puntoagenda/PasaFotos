@@ -141,17 +141,23 @@ estándar de iOS). La autenticación de xtool (`xtool auth`) solo hace falta
 para **firmar** e instalar, no para compilar.
 
 La forma de compilar sin cuenta de Apple es usar un **runner macOS de GitHub
-Actions** (gratuito con cualquier cuenta de GitHub; los runners macOS ya traen
-Xcode y el SDK de iOS). El repositorio incluye
-`.github/workflows/ios-build.yml` con dos trabajos que generan un `.ipa`
-**sin firmar** y lo suben como artefacto:
+Actions** (los runners macOS ya traen Xcode y el SDK de iOS). El repositorio
+incluye `.github/workflows/ios-build.yml`, que genera el proyecto con
+**XcodeGen** a partir de `ios/PasaFotos/project.yml`, compila con
+`xcodebuild CODE_SIGNING_ALLOWED=NO` usando el Xcode del runner (Xcode 26.6 /
+SDK de iOS 26.5 en la primera ejecución real) y sube un `.ipa` **sin firmar**
+junto con el registro de compilación como artefacto.
 
-1. **xtool (sin firmar)**: descarga xtool 1.26.0 para macOS, prepara el SDK a
-   partir del Xcode del runner y ejecuta `xtool dev build --configuration release --ipa`.
-2. **XcodeGen + xcodebuild (sin firmar)**: plan B con `ios/PasaFotos/project.yml`
-   y `xcodebuild CODE_SIGNING_ALLOWED=NO`, sin xtool.
+Este flujo **ya se ejecutó con éxito** en el repositorio privado
+`https://github.com/puntoagenda/PasaFotos`: el código Swift compiló y el
+`.ipa` sin firmar está en la raíz de este proyecto como
+`dist/PasaFotos-sin-firmar.ipa`.
 
-Para usarlo:
+> Nota: el workflow incluía también un trabajo con xtool en el runner macOS,
+> pero el binario de xtool se quedaba colgado en el runner y se descartó. La
+> compilación se hace solo con XcodeGen + xcodebuild.
+
+Para usarlo en otro repositorio:
 
 ```bash
 cd PasaFotos
@@ -163,10 +169,8 @@ git push -u origin main
 
 Después, en GitHub: pestaña **Actions → «Compilar app iOS (sin cuenta de
 Apple)» → Run workflow**. Cuando acabe, el `.ipa` sin firmar y el registro de
-compilación quedan en **Artifacts** de la ejecución (también aparecen en
-cualquier push que toque `ios/PasaFotos`). Este flujo no se ha podido ejecutar
-desde el entorno donde se creó el proyecto (no hay cuenta de GitHub ni Mac),
-así que la primera ejecución es la prueba real de compilación del código Swift.
+compilación quedan en **Artifacts** de la ejecución (también se ejecuta en
+cualquier push que toque `ios/PasaFotos`).
 
 Notas:
 

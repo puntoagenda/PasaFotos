@@ -5,6 +5,7 @@
 pc/**/bin/
 pc/**/obj/
 pc/dist/
+/dist/
 
 # Compilación iOS
 ios/PasaFotos/.build/

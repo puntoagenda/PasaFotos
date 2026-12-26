@@ -34,6 +34,7 @@ targets:
         NSBonjourServices:
           - _pasafotos._tcp
         UIRequiresPersistentWiFi: true
+        UIRequiresFullScreen: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
